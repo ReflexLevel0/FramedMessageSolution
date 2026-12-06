@@ -16,4 +16,8 @@
       <EmbeddedResource Include="sample-input-hr.bin" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\FramedMessageCommon\FramedMessageCommon.csproj" />
+    </ItemGroup>
+
 </Project>

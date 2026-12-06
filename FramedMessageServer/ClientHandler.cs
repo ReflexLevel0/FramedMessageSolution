@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using System.Text;
+using FramedMessageCommon.Exceptions;
 
 namespace FramedMessageServer;
 
@@ -44,6 +45,8 @@ public class ClientHandler
             Console.Write($"{_clientId}: {isoString}");
             fs.Write(utfBytes);
         }
+
+        Console.WriteLine($"Client {_clientId} data fully read");
     }
     
     /// <summary>
@@ -58,13 +61,12 @@ public class ClientHandler
 
         if (recordLengthResponseLength == 0)
         {
-            // TODO: done reading
             return [];
         }
     
         if (recordLengthResponseLength != 2)
         {
-            // TODO: error
+            throw new MalformedRecordException("Less then 2 length bytes");
         }
     
         // Reading the payload from the stream
@@ -73,7 +75,7 @@ public class ClientHandler
         int recordResponseLength = await _socketHandler.ReceiveAsync(payloadBuffer, SocketFlags.None, ct);
         if (recordResponseLength != recordLength)
         {
-            // TODO: error
+            throw new MalformedRecordException($"Expected payload of {recordLength} bytes but received {recordResponseLength} bytes");
         }
 
         // Returning the whole record (including record length bytes and the payload)

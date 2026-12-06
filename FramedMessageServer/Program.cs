@@ -2,14 +2,35 @@
 using System.Net.Sockets;
 using FramedMessageServer;
 
-
-var port = 12000;
-var ipAddress = IPAddress.Parse("127.0.0.1");
+const string usageErrorString = "Usage: dotnet run [ip] [port] [max connections (optional)]";
+const int maxConnectionsDefault = 100;
 using var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
-socket.Bind(new IPEndPoint(ipAddress, port));
-socket.Listen(100);
+IPAddress ipAddress;
+int port;
+
+// Parsing console parameters
+try
+{
+    if (args.Length < 2)
+    {
+        Console.Error.WriteLine(usageErrorString);
+        return;
+    }
+
+    ipAddress = IPAddress.Parse(args[0]);
+    port = int.Parse(args[1]);
+    socket.Bind(new IPEndPoint(ipAddress, port));
+    socket.Listen(args.Length < 3 ? maxConnectionsDefault : int.Parse(args[2]));
+}
+catch
+{
+    Console.Error.WriteLine(usageErrorString);
+    return;
+}
+
 Console.WriteLine($"Listening on {ipAddress}:{port}");
 
+// Setting up cancellation
 var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, eventArgs) =>
 {
@@ -17,14 +38,15 @@ Console.CancelKeyPress += (_, eventArgs) =>
     cts.Cancel();
 };
 
+// Handling clients
 int clientId = 0;
-
 try
 {
     while (!cts.IsCancellationRequested)
     {
         var handler = await socket.AcceptAsync();
         int id = Interlocked.Increment(ref clientId);
+        Console.WriteLine($"Handling client {id}");
         _ = Task.Run(async () =>
         {
             var clientHandler = new ClientHandler(id, handler);
