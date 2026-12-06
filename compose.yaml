@@ -1,0 +1,12 @@
+﻿services:
+  framedmessageserver:
+    image: framedmessageserver
+    build:
+      context: .
+      dockerfile: FramedMessageServer/Dockerfile
+  framedmessageclient:
+    image: framesmessageclient
+    build:
+      context: .
+      dockerfile: FramedMessageClient/Dockerfile
+
