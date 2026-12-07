@@ -1,12 +1,65 @@
 ﻿services:
-  framedmessageserver:
+  framed_message_server:
     image: framedmessageserver
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT}:${SERVER_PORT}"
     build:
       context: .
       dockerfile: FramedMessageServer/Dockerfile
-  framedmessageclient:
-    image: framesmessageclient
+    environment:
+      IP_ADDRESS: '0.0.0.0'
+      PORT: ${SERVER_PORT}
+      MAX_CONCURRENT_CONNECTIONS: 100
+    depends_on:
+      - postgres
+    networks:
+        - framed_message_network
+
+  framed_message_client:
+    image: framedmessageclient
+    restart: unless-stopped
     build:
       context: .
       dockerfile: FramedMessageClient/Dockerfile
+    environment:
+      SERVER_IP: 'framed_message_server'
+      SERVER_PORT: ${SERVER_PORT}
+    depends_on:
+      - framed_message_server
+    networks:
+      - framed_message_network
 
+  postgres:
+    image: postgres:19
+    container_name: postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    env_file:
+        - ./postgres/.env
+    volumes:
+      - pg_volume:/var/lib/postgresql/data/19:rw
+      - ./postgres/postgres.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/init-scripts:/docker-entrypoint-initdb.d:ro
+    command: [ "postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_statement=none", "-c", "log_min_duration_statement=1000", "-c", "log_connections=on", "-c", "log_disconnections=on" ]
+    user: "70:70" # Postgres user
+    healthcheck:
+      test: [ "CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER:-postgres}" -d "$${POSTGRES_DB:-postgres}" -h localhost || exit 1' ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 120s
+    networks:
+      - framed_message_network
+
+networks:
+  framed_message_network:
+    driver: bridge
+
+volumes:
+  pg_volume:
+    driver: local
+  pgadmin_volume:
+    driver: local

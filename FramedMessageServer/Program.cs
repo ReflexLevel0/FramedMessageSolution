@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using FramedMessageServer;
 
 const string usageErrorString = "Usage: dotnet run [ip] [port] [max connections (optional)]";
-const int maxConnectionsDefault = 100;
+const int maxConcurrentConnectionsDefault = 100;
 using var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
 IPAddress ipAddress;
 int port;
@@ -13,18 +13,19 @@ try
 {
     if (args.Length < 2)
     {
-        Console.Error.WriteLine(usageErrorString);
+        Console.Error.WriteLine(usageErrorString + args.Length);
         return;
     }
 
     ipAddress = IPAddress.Parse(args[0]);
     port = int.Parse(args[1]);
     socket.Bind(new IPEndPoint(ipAddress, port));
-    socket.Listen(args.Length < 3 ? maxConnectionsDefault : int.Parse(args[2]));
+    socket.Listen(args.Length < 3 || string.IsNullOrEmpty(args[2]) ? maxConcurrentConnectionsDefault : int.Parse(args[2]));
 }
-catch
+catch(Exception e)
 {
-    Console.Error.WriteLine(usageErrorString);
+    Console.WriteLine(args[0]);
+    Console.Error.WriteLine(usageErrorString + args.Length + e.Message);
     return;
 }
 

@@ -3,8 +3,8 @@ using System.Net.Sockets;
 using FramedMessageClient;
 
 const string usageErrorString = "Usage: dotnet run [server IP] [server port]";
-IPAddress ipAddress;
-int port;
+IPAddress? serverIp;
+int serverPort;
 
 // Parsing console parameters
 try
@@ -14,9 +14,9 @@ try
         Console.Error.WriteLine(usageErrorString);
         return;
     }
-
-    ipAddress = IPAddress.Parse(args[0]);
-    port = int.Parse(args[1]);
+    
+    serverIp = (await Dns.GetHostAddressesAsync(args[0])).FirstOrDefault();
+    serverPort = int.Parse(args[1]);
 }
 catch
 {
@@ -35,7 +35,7 @@ Console.CancelKeyPress += (_, eventArgs) =>
 try
 {
     using var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
-    await socket.ConnectAsync(ipAddress.ToString(), port, cts.Token);
+    await socket.ConnectAsync(serverIp.ToString(), serverPort, cts.Token);
     await using var fs = File.OpenRead("sample-input-ascii.bin");
     while (!cts.IsCancellationRequested)
     {

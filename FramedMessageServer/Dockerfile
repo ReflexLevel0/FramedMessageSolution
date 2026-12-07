@@ -18,4 +18,7 @@ RUN dotnet publish "./FramedMessageServer.csproj" -c $BUILD_CONFIGURATION -o /ap
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "FramedMessageServer.dll"]
+ENV IP_ADDRESS ""
+ENV PORT ""
+ENV MAX_CONCURRENT_CONNECTIONS ""
+ENTRYPOINT ["sh", "-c", "exec dotnet FramedMessageServer.dll \"$IP_ADDRESS\" \"$PORT\" \"$MAX_CONCURRENT_CONNECTIONS\""]

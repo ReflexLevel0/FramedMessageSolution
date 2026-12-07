@@ -18,4 +18,6 @@ RUN dotnet publish "./FramedMessageClient.csproj" -c $BUILD_CONFIGURATION -o /ap
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "FramedMessageClient.dll"]
+ENV SERVER_IP ""
+ENV SERVER_PORT ""
+ENTRYPOINT ["sh", "-c", "exec dotnet FramedMessageClient.dll \"$SERVER_IP\" \"$SERVER_PORT\""]
