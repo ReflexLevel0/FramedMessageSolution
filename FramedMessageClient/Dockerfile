@@ -20,4 +20,5 @@ WORKDIR /app
 COPY --from=publish /app/publish .
 ENV SERVER_IP ""
 ENV SERVER_PORT ""
-ENTRYPOINT ["sh", "-c", "exec dotnet FramedMessageClient.dll \"$SERVER_IP\" \"$SERVER_PORT\""]
+ENV INPUT_FILE ""
+ENTRYPOINT ["sh", "-c", "exec dotnet FramedMessageClient.dll \"$SERVER_IP\" \"$SERVER_PORT\" \"$INPUT_FILE\""]

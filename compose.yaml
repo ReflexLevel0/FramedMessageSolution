@@ -12,19 +12,21 @@
       PORT: ${SERVER_PORT}
       MAX_CONCURRENT_CONNECTIONS: 100
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     networks:
         - framed_message_network
 
   framed_message_client:
     image: framedmessageclient
-    restart: unless-stopped
+    restart: on-failure
     build:
       context: .
       dockerfile: FramedMessageClient/Dockerfile
     environment:
       SERVER_IP: 'framed_message_server'
       SERVER_PORT: ${SERVER_PORT}
+      INPUT_FILE: 'sample-input-ascii.bin'
     depends_on:
       - framed_message_server
     networks:
