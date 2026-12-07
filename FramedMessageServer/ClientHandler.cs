@@ -1,6 +1,10 @@
+using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
 using FramedMessageCommon.Exceptions;
+using FramedMessageServer.Context;
+using FramedMessageServer.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace FramedMessageServer;
 
@@ -30,31 +34,69 @@ public class ClientHandler
     /// <exception cref="OperationCanceledException"></exception>
     public async Task HandleClientAsync(CancellationToken ct = default)
     {
-        await using var fs = File.OpenWrite($"sample-output-utf8-{_clientId}.txt"); 
+        await using var fs = File.OpenWrite($"sample-output-utf8-{_clientId}.txt");
+        await using var db = new FramedMessageDbContext();
         while (true)
         {
-            byte[] recordBuffer = await GetRecordBytesFromSocketAsync(ct);
+            byte[] recordBuffer = await GetPayloadBytesFromSocketAsync(ct);
 
             if (recordBuffer.Length == 0)
             {
                 break;
             }
             
-            string isoString = _encoding.GetString(recordBuffer) + '\n';
-            byte[] utfBytes = Encoding.UTF8.GetBytes(isoString);
-            Console.Write($"{_clientId}: {isoString}");
+            string isoString = _encoding.GetString(recordBuffer);
+            Console.WriteLine($"{_clientId}: {isoString}");
+            
+            string[] recordParts = isoString.Split("|");
+            if (recordParts.Length != 4)
+            {
+                if (recordParts.Length != 1)
+                {
+                    throw new MalformedRecordException($"Invalid record: {isoString}");
+                }
+                continue;
+            }
+            
+            string transactionType = recordParts[0];
+            string transactionId = recordParts[1];
+            if (!decimal.TryParse(recordParts[2], CultureInfo.InvariantCulture, out decimal amount))
+            {
+                throw new MalformedRecordException($"Invalid record amount: {recordParts[2]}");
+            }
+            string currency = recordParts[3];
+            
+            await db.Transactions.AddAsync(new Transaction()
+            {
+                TransactionType = transactionType,
+                TransactionId = transactionId,
+                Amount = amount,
+                Currency = currency
+            }, ct);
+            
+            byte[] utfBytes = Encoding.UTF8.GetBytes(isoString + '\n');
             fs.Write(utfBytes);
         }
 
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            await Console.Error.WriteLineAsync($"Client {_clientId} update failed: {ex.InnerException?.Message}", ct);
+            throw;
+        }
+        
         Console.WriteLine($"Client {_clientId} data fully read");
     }
     
     /// <summary>
-    /// Reads and returns bytes for one record from the socket
+    /// Reads and returns payload bytes for a record from the socket
     /// </summary>
     /// <param name="ct"></param>
-    /// <returns>Bytes representing one record (or empty array if no bytes were received from the socket handler)</returns>
-    private async Task<byte[]> GetRecordBytesFromSocketAsync(CancellationToken ct = default) {
+    /// <returns>Payload bytes from one record (or empty array if no bytes were received from the socket handler)</returns>
+    private async Task<byte[]> GetPayloadBytesFromSocketAsync(CancellationToken ct = default) {
         // Parsing record length bytes
         byte[] recordLengthBuffer = new byte[2];
         int recordLengthResponseLength = await _socketHandler.ReceiveAsync(recordLengthBuffer, SocketFlags.None, ct);
@@ -79,6 +121,6 @@ public class ClientHandler
         }
 
         // Returning the whole record (including record length bytes and the payload)
-        return [.. recordLengthBuffer, .. payloadBuffer];
+        return payloadBuffer;
     }
 }
