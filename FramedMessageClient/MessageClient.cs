@@ -53,14 +53,14 @@ public class MessageClient
     /// <param name="socket">Socket to which the data is sent to</param>
     /// <param name="stream">Stream which is being parsed and sent to the server</param>
     /// <param name="cts"></param>
-    public async Task TransmitStreamAsync(Socket socket, Stream stream, CancellationTokenSource? cts)
+    public async Task TransmitStreamAsync(Socket socket, Stream stream, CancellationTokenSource? cts = null)
     {
-        while (cts != null && !cts.IsCancellationRequested)
+        while (cts == null || !cts.IsCancellationRequested)
         {
             try
             {
                 // Reading a record from the file stream
-                byte[] record = await RecordHelper.GetRecordBytesFromStreamAsync(stream, cts.Token);
+                byte[] record = await RecordHelper.GetRecordBytesFromStreamAsync(stream, cts?.Token ?? CancellationToken.None);
 
                 // Sending record bytes to the server
                 int bytesSent = 0;

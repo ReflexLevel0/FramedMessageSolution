@@ -30,12 +30,12 @@ public class ClientHandler
     /// <summary>
     /// Handles data from the client and writes the results to a file
     /// </summary>
-    /// <param name="outputFileStream">Output stream to which client data is written to</param>
+    /// <param name="outputStream">Output stream to which client data is written to</param>
     /// <param name="ct"></param>
     /// <exception cref="ObjectDisposedException"></exception>
     /// <exception cref="SocketException"></exception>
     /// <exception cref="OperationCanceledException"></exception>
-    public async Task HandleClientAsync(FileStream outputFileStream, CancellationToken ct = default)
+    public async Task HandleClientAsync(Stream outputStream, CancellationToken ct = default)
     {
         while (true)
         {
@@ -76,7 +76,7 @@ public class ClientHandler
             }, ct);
             
             byte[] utfBytes = Encoding.UTF8.GetBytes(isoString + '\n');
-            outputFileStream.Write(utfBytes);
+            outputStream.Write(utfBytes);
         }
 
         try
@@ -99,7 +99,6 @@ public class ClientHandler
     /// <returns>Payload bytes from one record (or empty array if no bytes were received from the socket handler)</returns>
     /// <exception cref="MalformedRecordException"></exception>
     private async Task<byte[]> GetPayloadBytesFromSocketAsync(CancellationToken ct = default) {
-        // Parsing record length bytes
         byte[] recordLengthBuffer = new byte[2];
         int recordLengthResponseLength = await _socketHandler.ReceiveAsync(recordLengthBuffer, SocketFlags.None, ct);
 
@@ -114,12 +113,12 @@ public class ClientHandler
         }
     
         // Reading the payload from the stream
-        int recordLength = recordLengthBuffer[0] * 256 + recordLengthBuffer[1];
-        byte[] payloadBuffer = new byte[recordLength];
+        int payloadLength = recordLengthBuffer[0] * 256 + recordLengthBuffer[1];
+        byte[] payloadBuffer = new byte[payloadLength];
         int recordResponseLength = await _socketHandler.ReceiveAsync(payloadBuffer, SocketFlags.None, ct);
-        if (recordResponseLength != recordLength)
+        if (recordResponseLength != payloadLength)
         {
-            throw new MalformedRecordException($"Expected payload of {recordLength} bytes but received {recordResponseLength} bytes");
+            throw new MalformedRecordException($"Expected payload of {payloadLength} bytes but received {recordResponseLength} bytes");
         }
 
         // Returning the whole record (including record length bytes and the payload)

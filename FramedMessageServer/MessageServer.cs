@@ -24,13 +24,13 @@ public class MessageServer
     /// Starts the server and handles client connections in an infinite loop
     /// </summary>
     /// <param name="cts"></param>
-    public async Task StartAsync(CancellationTokenSource cts)
+    public async Task StartAsync(CancellationTokenSource? cts = null)
     {
         // Handling clients
         int clientId = 0;
         try
         {
-            while (!cts.IsCancellationRequested)
+            while (cts == null || !cts.IsCancellationRequested)
             {
                 var handler = await _socket.AcceptAsync();
                 int id = Interlocked.Increment(ref clientId);
@@ -39,7 +39,7 @@ public class MessageServer
                 {
                     await using var fs = File.OpenWrite($"sample-output-utf8-{id}.txt");
                     var clientHandler = new ClientHandler(id, handler, _dbContext);
-                    await clientHandler.HandleClientAsync(fs, cts.Token);
+                    await clientHandler.HandleClientAsync(fs, cts?.Token ?? CancellationToken.None);
                 });
             }
         }
