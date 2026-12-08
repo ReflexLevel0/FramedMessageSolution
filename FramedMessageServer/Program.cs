@@ -1,10 +1,8 @@
 ﻿using System.Net;
-using System.Net.Sockets;
 using FramedMessageServer;
+using FramedMessageServer.Context;
 
-const string usageErrorString = "Usage: dotnet run [ip] [port] [max connections (optional)]";
-const int maxConcurrentConnectionsDefault = 100;
-using var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
+const string usageErrorString = "Usage: dotnet run [ip] [port]";
 IPAddress ipAddress;
 int port;
 
@@ -19,8 +17,6 @@ try
 
     ipAddress = IPAddress.Parse(args[0]);
     port = int.Parse(args[1]);
-    socket.Bind(new IPEndPoint(ipAddress, port));
-    socket.Listen(args.Length < 3 || string.IsNullOrEmpty(args[2]) ? maxConcurrentConnectionsDefault : int.Parse(args[2]));
 }
 catch(Exception e)
 {
@@ -39,23 +35,6 @@ Console.CancelKeyPress += (_, eventArgs) =>
     cts.Cancel();
 };
 
-// Handling clients
-int clientId = 0;
-try
-{
-    while (!cts.IsCancellationRequested)
-    {
-        var handler = await socket.AcceptAsync();
-        int id = Interlocked.Increment(ref clientId);
-        Console.WriteLine($"Handling client {id}");
-        _ = Task.Run(async () =>
-        {
-            var clientHandler = new ClientHandler(id, handler);
-            await clientHandler.HandleClientAsync(cts.Token);
-        });
-    }
-}
-catch (OperationCanceledException)
-{
-    Console.WriteLine("Cancellation requested, shutting down...");
-}
+// Starting the server
+var server = new MessageServer(new FramedMessageDbContext(), ipAddress, port);
+await server.StartAsync(cts);

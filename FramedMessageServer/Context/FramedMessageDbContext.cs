@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace FramedMessageServer.Context;
 
-public partial class FramedMessageDbContext : DbContext
+public partial class FramedMessageDbContext : DbContext, IFramedMessageDbContext
 {
     public FramedMessageDbContext()
     {

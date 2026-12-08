@@ -20,5 +20,4 @@ WORKDIR /app
 COPY --from=publish /app/publish .
 ENV IP_ADDRESS ""
 ENV PORT ""
-ENV MAX_CONCURRENT_CONNECTIONS ""
-ENTRYPOINT ["sh", "-c", "exec dotnet FramedMessageServer.dll \"$IP_ADDRESS\" \"$PORT\" \"$MAX_CONCURRENT_CONNECTIONS\""]
+ENTRYPOINT ["sh", "-c", "exec dotnet FramedMessageServer.dll \"$IP_ADDRESS\" \"$PORT\""]

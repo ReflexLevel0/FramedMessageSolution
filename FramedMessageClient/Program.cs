@@ -34,64 +34,28 @@ Console.CancelKeyPress += (_, eventArgs) =>
     cts.Cancel();
 };
 
-// Trying to connect to the server
+// Starting the client
 Socket? socket = null;
-int retryCounter = 0;
-bool connectionFailed = false;
-while (retryCounter < 10 && (connectionFailed || socket == null))
-{
-    try
-    {
-        connectionFailed = false;
-        socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
-        await socket.ConnectAsync(serverIp.ToString(), serverPort, cts.Token);
-    }
-    catch
-    {
-        connectionFailed = true;
-        retryCounter++;
-        await Task.Delay(1000); // delaying connection retry by 1s
-    }
-}
-
-// Exiting if connection to server failed
-if (socket == null || connectionFailed)
-{
-    Console.WriteLine(socket?.ToString());
-    Console.WriteLine(connectionFailed);
-    Console.Error.WriteLine("Could not connect to server");
-    return 1;
-}
-
-// Sending records to the server
 try
 {
+    var client = new MessageClient();
+    socket = await client.ConnectToServerAsync(serverIp, serverPort, cts.Token);
     await using var fs = File.OpenRead(inputFile);
-    while (!cts.IsCancellationRequested)
-    {
-        try
-        {
-            // Reading a record from the file stream
-            byte[] record = await RecordHelper.GetRecordBytesFromStreamAsync(fs, cts.Token);
-
-            // Sending record bytes to the server
-            int bytesSent = 0;
-            while (bytesSent < record.Length)
-            {
-                bytesSent += await socket.SendAsync(record.AsMemory(bytesSent), SocketFlags.None);
-            }
-        }
-        catch (EndOfStreamException)
-        {
-            break;
-        }
-    }
+    await client.TransmitStreamAsync(socket, fs, cts);
 }
 catch (OperationCanceledException)
 {
-    socket.Close();
     Console.WriteLine("Cancellation requested, shutting down...");
     return 1;
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Exception occured: {ex.Message}");
+    return 1;
+}
+finally
+{
+    socket?.Close();
 }
 
 return 0;

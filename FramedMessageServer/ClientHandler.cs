@@ -16,26 +16,27 @@ public class ClientHandler
     private readonly int _clientId;
     private readonly Encoding _encoding;
     private readonly Socket _socketHandler;
+    private readonly IFramedMessageDbContext _dbContext;
  
-    public ClientHandler(int clientId, Socket socketHandler)
+    public ClientHandler(int clientId, Socket socketHandler, IFramedMessageDbContext dbContext)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         _clientId = clientId;
         _encoding = Encoding.GetEncoding("iso-8859-2");
         _socketHandler = socketHandler;
+        _dbContext = dbContext;
     }
     
     /// <summary>
     /// Handles data from the client and writes the results to a file
     /// </summary>
+    /// <param name="outputFileStream">Output stream to which client data is written to</param>
     /// <param name="ct"></param>
     /// <exception cref="ObjectDisposedException"></exception>
     /// <exception cref="SocketException"></exception>
     /// <exception cref="OperationCanceledException"></exception>
-    public async Task HandleClientAsync(CancellationToken ct = default)
+    public async Task HandleClientAsync(FileStream outputFileStream, CancellationToken ct = default)
     {
-        await using var fs = File.OpenWrite($"sample-output-utf8-{_clientId}.txt");
-        await using var db = new FramedMessageDbContext();
         while (true)
         {
             byte[] recordBuffer = await GetPayloadBytesFromSocketAsync(ct);
@@ -66,7 +67,7 @@ public class ClientHandler
             }
             string currency = recordParts[3];
             
-            await db.Transactions.AddAsync(new Transaction()
+            await _dbContext.Transactions.AddAsync(new Transaction()
             {
                 TransactionType = transactionType,
                 TransactionId = transactionId,
@@ -75,12 +76,12 @@ public class ClientHandler
             }, ct);
             
             byte[] utfBytes = Encoding.UTF8.GetBytes(isoString + '\n');
-            fs.Write(utfBytes);
+            outputFileStream.Write(utfBytes);
         }
 
         try
         {
-            await db.SaveChangesAsync(ct);
+            await _dbContext.SaveChangesAsync(ct);
         }
         catch (Exception ex)
         {
@@ -96,6 +97,7 @@ public class ClientHandler
     /// </summary>
     /// <param name="ct"></param>
     /// <returns>Payload bytes from one record (or empty array if no bytes were received from the socket handler)</returns>
+    /// <exception cref="MalformedRecordException"></exception>
     private async Task<byte[]> GetPayloadBytesFromSocketAsync(CancellationToken ct = default) {
         // Parsing record length bytes
         byte[] recordLengthBuffer = new byte[2];

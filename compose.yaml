@@ -10,7 +10,6 @@
     environment:
       IP_ADDRESS: '0.0.0.0'
       PORT: ${SERVER_PORT}
-      MAX_CONCURRENT_CONNECTIONS: 100
     depends_on:
       postgres:
         condition: service_healthy

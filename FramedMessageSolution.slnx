@@ -5,4 +5,5 @@
   <Project Path="FramedMessageClient/FramedMessageClient.csproj" />
   <Project Path="FramedMessageCommon/FramedMessageCommon.csproj" />
   <Project Path="FramedMessageServer/FramedMessageServer.csproj" />
+  <Project Path="FramedMessageTesting/FramedMessageTesting.csproj" />
 </Solution>

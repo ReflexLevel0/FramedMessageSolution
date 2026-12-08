@@ -1,5 +1,4 @@
 using FramedMessageCommon.Exceptions;
-using Microsoft.VisualBasic.FileIO;
 
 namespace FramedMessageClient;
 
@@ -33,7 +32,7 @@ public static class RecordHelper
         int recordLength = recordLengthBuffer[0] * 256 + recordLengthBuffer[1];
         if (recordLength < 1 || recordLength > 4096)
         {
-            throw new MalformedLineException($"Record length ({recordLength}) out of bounds: [0, 4096]");
+            throw new MalformedRecordException($"Record length ({recordLength}) out of bounds: [0, 4096]");
         }
         
         // Reading the payload from the stream
