@@ -25,7 +25,7 @@
     environment:
       SERVER_IP: 'framed_message_server'
       SERVER_PORT: ${SERVER_PORT}
-      INPUT_FILE: 'sample-input-ascii.bin'
+      INPUT_FILE: 'input/sample-input-ascii.bin'
     depends_on:
       - framed_message_server
     networks:
