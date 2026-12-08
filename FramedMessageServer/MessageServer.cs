@@ -5,7 +5,7 @@ using FramedMessageServer.Context;
 namespace FramedMessageServer;
 
 /// <summary>
-/// TCP server that accepts, parses and stores messages from FramedServerClient
+/// TCP server that accepts, parses and stores payment data from FramedServerClient
 /// </summary>
 public class MessageServer
 {

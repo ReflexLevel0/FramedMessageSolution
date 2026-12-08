@@ -39,9 +39,13 @@ Socket? socket = null;
 try
 {
     var client = new MessageClient();
+    Console.WriteLine("Connecting to server");
     socket = await client.ConnectToServerAsync(serverIp, serverPort, cts.Token);
+    Console.WriteLine("Connected to server");
     await using var fs = File.OpenRead(inputFile);
+    Console.WriteLine("Sending file data");
     await client.TransmitStreamAsync(socket, fs, cts);
+    Console.WriteLine("Data sent");
 }
 catch (OperationCanceledException)
 {

@@ -3,6 +3,9 @@ using System.Net.Sockets;
 
 namespace FramedMessageClient;
 
+/// <summary>
+/// Client that sends payment data to a TCP server
+/// </summary>
 public class MessageClient
 {
     /// <summary>

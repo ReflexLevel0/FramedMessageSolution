@@ -8,12 +8,12 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <EmbeddedResource Include="input\sample-input-hr.bin" />
       <None Remove="sample-input-ascii.bin" />
-      <EmbeddedResource Include="sample-input-ascii.bin">
+      <None Remove="sample-input-hr.bin" />
+      <EmbeddedResource Include="input\sample-input-ascii.bin">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </EmbeddedResource>
-      <None Remove="sample-input-hr.bin" />
-      <EmbeddedResource Include="sample-input-hr.bin" />
     </ItemGroup>
 
     <ItemGroup>
