@@ -1,6 +1,6 @@
 ﻿services:
   framed_message_server:
-    image: framedmessageserver
+    image: framed_message_server
     restart: unless-stopped
     ports:
       - "${SERVER_PORT}:${SERVER_PORT}"
@@ -17,7 +17,7 @@
         - framed_message_network
 
   framed_message_client:
-    image: framedmessageclient
+    image: framed_message_client
     restart: on-failure
     build:
       context: .
